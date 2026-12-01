@@ -1,0 +1,27 @@
+# Han AI
+
+Standalone Han AI website: https://chat-han.github.io
+
+## Architecture
+- Static frontend hosted by GitHub Pages.
+- Supabase Auth and database use the existing Han/Rangers Supabase project so existing Rangers email/password accounts, profiles, plans, and usage records remain the same.
+- The Han frontend calls the separate `han-ai` Edge Function. The existing Rangers `rangers-ai` function is left unchanged.
+
+## Supabase setup required
+1. In Supabase Dashboard → Authentication → URL Configuration, set the Site URL to `https://chat-han.github.io` (only do this if it will not disrupt other Supabase-authenticated sites; otherwise keep the current Site URL and add the Han URLs to Redirect URLs).
+2. Add `https://chat-han.github.io/**` to the allowed Redirect URLs.
+3. In Authentication → Providers → Google, enable Google and configure the Google OAuth client. Use this Supabase callback URL in Google Cloud:
+   `https://hnhbavlgqbkxbvqdrlgh.supabase.co/auth/v1/callback`
+4. Deploy the new function from this repository:
+   `supabase functions deploy han-ai`
+5. Ensure the existing function secrets are present: `OPENROUTER_API_KEY`, `HAN_GUEST_IP_PEPPER`. Supabase project URL, anon key, and service role key are supplied by the Supabase runtime.
+6. Ensure the existing Han migrations have been applied, including the plans/support and guest-credit/usage migrations.
+
+## Account behavior
+- Existing Rangers users can sign in with the same email and password.
+- Han and Rangers use separate browser sessions because they are different origins; signing in on one site does not automatically sign in on the other.
+- Google sign-in requires the Google provider to be enabled in Supabase. Do not assume Google automatically links to an existing password account just because the email address matches; use the same established Supabase identity.
+- No service-role key or provider API key is stored in the frontend.
+
+## GitHub Pages
+Enable GitHub Pages for the `main` branch, root folder, after reviewing and merging the PR.

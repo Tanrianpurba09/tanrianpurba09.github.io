@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090909">
+<title>Sign in · Han AI</title>
+<link rel="icon" type="image/svg+xml" href="./assets/han-emblem.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#090909;--panel:#151515;--line:#353535;--text:#f5f5f5;--muted:#a3a3a3}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#222 0,transparent 48%),var(--bg);color:var(--text);font:15px "DM Sans",sans-serif;display:grid;place-items:center;padding:22px}
+a{color:#ddd}.shell{width:min(430px,100%)}.brand{text-align:center;margin-bottom:25px}.mark{width:58px;height:58px;border-radius:17px;background:#171717;border:1px solid #393939;margin:0 auto 14px;padding:9px}.mark img{width:100%;height:100%;object-fit:contain}.brand h1{font:800 1.8rem Manrope;margin:0 0 6px}.brand p{color:var(--muted);margin:0;font-size:.88rem}
+.card{background:linear-gradient(145deg,#191919,#111);border:1px solid var(--line);border-radius:19px;padding:25px;box-shadow:0 22px 70px #0008}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;background:#0b0b0b;border:1px solid #292929;border-radius:11px;margin-bottom:20px}.tabs button{border:0;border-radius:8px;background:transparent;color:#999;padding:10px;font:700 .82rem "DM Sans";cursor:pointer}.tabs button.active{background:#292929;color:white}.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:.78rem;color:#ccc}.field input{width:100%;background:#090909;border:1px solid #393939;border-radius:10px;padding:13px;color:white;font:inherit;outline:none}.field input:focus{border-color:#aaa}.primary,.google{width:100%;border-radius:10px;padding:13px;font:800 .85rem "DM Sans";cursor:pointer}.primary{border:1px solid #eee;background:#eee;color:#111;margin-top:7px}.primary:disabled{opacity:.5;cursor:wait}.google{border:1px solid #414141;background:#202020;color:white;margin-top:13px}.google:hover{background:#292929}.divider{display:flex;align-items:center;gap:12px;color:#777;font-size:.7rem;margin:17px 0}.divider:before,.divider:after{content:"";height:1px;background:#333;flex:1}.status{min-height:20px;margin:13px 0 0;color:#ccc;font-size:.78rem;line-height:1.5}.status.error{color:#ffaaa3}.hint{color:#8f8f8f;font-size:.72rem;line-height:1.6;margin:17px 0 0;text-align:center}.back{text-align:center;margin:18px 0 0;font-size:.8rem;color:#aaa}.back a{text-decoration:none}.back a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="brand"><div class="mark"><img src="./assets/han-emblem.svg" alt="Han"></div><h1>Welcome to Han</h1><p>Your workspace for thinking, creating, and building.</p></header>
+  <section class="card">
+    <div class="tabs"><button id="signinTab" class="active" type="button">Sign in</button><button id="signupTab" type="button">Create account</button></div>
+    <form id="authForm">
+      <div class="field" id="nameField" hidden><label for="displayName">Name</label><input id="displayName" autocomplete="name" maxlength="80" placeholder="Your name"></div>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></div>
+      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" required placeholder="Your password"></div>
+      <button class="primary" id="submitButton" type="submit">Sign in</button>
+    </form>
+    <button class="google" id="googleButton" type="button">Continue with Google</button>
+    <div class="divider">OR USE YOUR EXISTING ACCOUNT</div>
+    <p class="hint">Already have a Rangers account? Sign in with the same email and password. Han uses the same Supabase account system, so your existing profile, plan, and usage remain connected.</p>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+  <p class="back"><a href="./index.html">← Back to Han</a></p>
+</main>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const URL="https://hnhbavlgqbkxbvqdrlgh.supabase.co";
+const KEY="sb_publishable_Lb2iv7AJ1bABxADToJ9g4Q_S6CczSYN";
+const db=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+let mode="signin";
+function status(message,error=false){$("status").textContent=message;$("status").classList.toggle("error",error)}
+function setMode(next){mode=next;$("signinTab").classList.toggle("active",mode==="signin");$("signupTab").classList.toggle("active",mode==="signup");$("nameField").hidden=mode!=="signup";$("displayName").required=mode==="signup";$("submitButton").textContent=mode==="signin"?"Sign in":"Create account";$("password").autocomplete=mode==="signin"?"current-password":"new-password";status("")}
+async function ensureProfile(user){const result=await db.from("profiles").select("id").eq("id",user.id).maybeSingle();if(!result.data)await db.rpc("ensure_my_profile")}
+async function goIfSignedIn(){const {data}=await db.auth.getSession();if(data?.session?.user){await ensureProfile(data.session.user);window.location.replace("./index.html")}}
+$("signinTab").addEventListener("click",()=>setMode("signin"));
+$("signupTab").addEventListener("click",()=>setMode("signup"));
+$("authForm").addEventListener("submit",async e=>{e.preventDefault();const button=$("submitButton");button.disabled=true;status(mode==="signin"?"Signing in…":"Creating your account…");try{
+ const email=$("email").value.trim(),password=$("password").value;
+ if(mode==="signin"){const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await ensureProfile(data.user);window.location.replace("./index.html");}
+ else{const name=$("displayName").value.trim();const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:window.location.origin+"/login.html"}});if(error)throw error;if(data.session){await ensureProfile(data.user);window.location.replace("./index.html")}else status("Check your email to confirm your account, then return here to sign in.");}
+ }catch(error){status(error.message||"Could not sign in. Please try again.",true)}finally{button.disabled=false}});
+$("googleButton").addEventListener("click",async()=>{const button=$("googleButton");button.disabled=true;status("Connecting to Google…");try{const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+"/login.html"}});if(error)throw error}catch(error){status(error.message||"Google sign-in is unavailable. Check that the Google provider is enabled in Supabase.",true);button.disabled=false}});
+goIfSignedIn();
+</script>
+</body>
+</html>
