@@ -6,7 +6,7 @@ let user=null,role="",accounts=[],tab="accounts",messages=[],usageSummary=null,u
 function note(s,error=false){$("notice").textContent=s;$("notice").className="notice"+(error?" danger":"")}
 async function boot(){
  const {data}=await db.auth.getSession();user=data.session?.user;
- if(!user){$("auth").innerHTML='<h2>Sign in required</h2><p class="muted">Log in with your Han admin account first.</p><a href="./ai.html" class="btn">Go to Han and sign in</a>';return}
+ if(!user){$("auth").innerHTML='<h2>Sign in required</h2><p class="muted">Log in with your Han admin account first.</p><a href="./login.html" class="btn">Sign in to Han</a>';return}
  const p=await db.from("profiles").select("role,display_name").eq("id",user.id).maybeSingle();role=p.data?.role||"";
  if(!["owner","co_owner","admin"].includes(role)){$("auth").innerHTML='<h2>Access denied</h2><p class="muted">This dashboard is only available to Han administrators.</p><a href="./ai.html" class="btn">Back to Han</a>';return}
  $("auth").hidden=true;$("dashboard").hidden=false;await load();
